@@ -248,7 +248,14 @@ tr:last-child td{border-bottom:none}
 
 <!-- MENSUAL -->
 <div id="panel-mensual" style="display:none">
-  <div class="sechdr"><span class="sectit">Resumen Mensual <span style="color:var(--mut);font-weight:400;font-size:13px" id="yearLbl"></span></span></div>
+  <div class="sechdr" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+    <span class="sectit">Resumen Mensual <span style="color:var(--mut);font-weight:400;font-size:13px" id="yearLbl"></span></span>
+    <div style="display:flex;align-items:center;gap:6px">
+      <button class="btn btn-gho btn-sm" onclick="changeYear(-1)" title="Año anterior">◀</button>
+      <select id="yearSel" onchange="renderMonthly()" style="background:var(--sur);color:var(--txt);border:1px solid var(--bdr);border-radius:6px;padding:6px 10px;font-family:var(--mono);font-size:12px;cursor:pointer"></select>
+      <button class="btn btn-gho btn-sm" onclick="changeYear(1)" title="Año siguiente">▶</button>
+    </div>
+  </div>
   <div class="mongrid" id="monGrid"><div style="color:var(--mut);font-family:var(--mono);font-size:12px;padding:36px">Sin datos aún</div></div>
 </div>
 
@@ -1072,8 +1079,28 @@ function renderHistory(){
 }
 
 // RENDER MONTHLY
+function changeYear(delta){
+  const sel=document.getElementById('yearSel');
+  if(!sel||!sel.options.length) return;
+  const newIdx=Math.max(0,Math.min(sel.options.length-1,sel.selectedIndex+delta));
+  sel.selectedIndex=newIdx;renderMonthly();
+}
 function renderMonthly(){
-  const yr=new Date().getFullYear();document.getElementById('yearLbl').textContent=yr;
+  const sel=document.getElementById('yearSel');
+  const currYr=new Date().getFullYear();
+  // Build list of available years from snapshots + current year
+  const years=new Set([currYr]);
+  snapshots.forEach(s=>{const y=parseInt((s.date||'').slice(0,4));if(y&&!isNaN(y))years.add(y);});
+  ops.forEach(o=>{const y=parseInt((o.date||'').slice(0,4));if(y&&!isNaN(y))years.add(y);});
+  const yrList=[...years].sort((a,b)=>b-a);
+  // Preserve current selection if possible
+  const prevVal=sel?sel.value:String(currYr);
+  if(sel){
+    sel.innerHTML=yrList.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
+    sel.value=yrList.includes(parseInt(prevVal))?prevVal:String(currYr);
+  }
+  const yr=parseInt((sel?sel.value:currYr))||currYr;
+  document.getElementById('yearLbl').textContent=yr;
   const months=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   const grid=document.getElementById('monGrid');
   const data=months.map((name,mi)=>{
